@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Travel Blog - 100% Working CSS Zoom</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f1f1f1;
+            padding: 20px;
+        }
+
+        /* กล่องครอบเนื้อหาเว็บปกติ */
+        .wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #fff;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        /* ส่วนหัว / แบนเนอร์ด้านบน */
+        .header {
+            width: 100%;
+            height: 350px;
+            overflow: hidden;
+            background-color: #fff;
+        }
+
+        .header img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            cursor: pointer;
+        }
+
+        /* แถบเมนูด้านบน */
+        .navbar {
+            background-color: #333;
+            overflow: hidden;
+            display: flex;
+        }
+
+        .navbar a {
+            display: block;
+            color: #f2f2f2;
+            text-align: center;
+            padding: 14px 20px;
+            text-decoration: none;
+            font-size: 16px;
+        }
+
+        .navbar a:hover {
+            background-color: #ddd;
+            color: black;
+        }
+
+        /* ส่วนพื้นที่เนื้อหาด้านล่าง */
+        .content-area {
+            background-color: #fff;
+            padding: 40px 20px;
+        }
+
+        /* หัวข้อ "บทความ" */
+        .section-title {
+            text-align: center;
+            font-size: 28px;
+            color: #333;
+            margin-bottom: 30px;
+            font-weight: bold;
+        }
+
+        /* ระบบ Grid แถวละ 5 รูป รวมทั้งหมด 10 รูป */
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 20px;
+        }
+
+        /* กล่องครอบรวมรูปภาพและข้อความ */
+        .grid-item {
+            display: flex;
+            flex-direction: column;
+            background-color: #fff;
+        }
+
+        /* บังคับหน้าเว็บให้แสดงรูปเป็นสี่เหลี่ยมจัตุรัส (1:1) */
+        .img-container {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            overflow: hidden;
+            border: 1px solid #ddd;
+            background-color: #f9f9f9;
+        }
+
+        .img-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            cursor: pointer;
+        }
+
+        /* ส่วนกล่องข้อความใต้รูปภาพ */
+        .item-text {
+            padding: 12px 5px;
+            text-align: center;
+            font-size: 18px; 
+            font-weight: bold; 
+            color: #222; 
+            line-height: 1.4;
+        }
+
+        /* =================================================== */
+        /* 👈 [เทคนิคใหม่] ระบบขยายรูปภาพด้วย CSS 100% ไม่พึ่งพา JavaScript */
+        /* =================================================== */
+        
+        /* ซ่อนปุ่มเช็กบ็อกซ์ควบคุมเปิดปิดไม่ให้ผู้ใช้เห็น */
+        .zoom-control {
+            display: none;
+        }
+
+        /* ตั้งค่าหน้าต่างมืดสำหรับแสดงรูปภาพตอนขยายใหญ่ */
+        .lightbox-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.95);
+            display: none; /* ซ่อนไว้ก่อนเริ่มต้น */
+            align-items: center;
+            justify-content: center;
+            z-index: 999999999; /* อยู่หน้าสุดเหนือแถบเมนูแน่นอน */
+        }
+
+        /* จัดแต่งรูปภาพตอนขยายใหญ่ให้เต็มผืนสัดส่วนจริง */
+        .lightbox-overlay img {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+            box-shadow: 0 0 30px rgba(0,0,0,0.9);
+        }
+
+        /* ปุ่มปิดกากบาทมุมขวาบน */
+        .lightbox-close {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            color: #fff;
+            font-size: 60px;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* 👈 กลไก CSS: เมื่อมีการกดที่รูปภาพ (เช็กบ็อกซ์ถูกเลือก) ให้เปิดแสดงหน้าต่างขยายรูปภาพนั้นทันที */
+        .zoom-control:checked + .lightbox-overlay {
+            display: flex;
+        }
+
+        /* ปรับแต่งให้รองรับหน้าจอมือถือและแท็บเล็ต */
+        @media screen and (max-width: 1024px) {
+            .image-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        @media screen and (max-width: 768px) {
+            .image-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+
+        <!-- บล็อกแบนเนอร์หลักด้านบน (กดคลิกขยายรูปได้แล้ว) -->
+        <div>
+            <!-- ใช้แอตทริบิวต์ label ครอบเพื่อส่งคำสั่งกดไปหาเช็กบ็อกซ์ -->
+            <label for="zoom-banner">
+                <div class="header">
+                    <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 110612.jpg" alt="Web Banner">
+                </div>
+            </label>
+            <input type="checkbox" id="zoom-banner" class="zoom-control">
+            <div class="lightbox-overlay">
+                <label for="zoom-banner" class="lightbox-close">&times;</label>
+                <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 110612.jpg" alt="Web Banner Full">
+            </div>
+        </div>
+
+        <!-- Navigation Bar -->
+        <div class="navbar">
+            <a href="website.html">หน้าแรก</a>
+            <a href="teepak.html">แนะนำที่พัก</a>
+            <a href="food.html">อาหาร</a>
+            <a href="travel.html">สถานที่ท่องเที่ยว</a>
+            <a href="contact.html">ติดต่อเรา</a>
+        </div>
+
+        <!-- พื้นที่เนื้อหาด้านล่างที่มีหัวข้อ รูปภาพ และข้อความตัวใหญ่ใต้รูป -->
+        <div class="content-area">
+            
+            <div class="section-title">10 เมนู</div>
+
+            <div class="image-grid">
+                
+                <!-- บล็อกที่ 1 -->
+                <div class="grid-item">
+                    <label for="zoom-img1">
+                        <div class="img-container">
+                            <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 102703.png" alt="รูปที่ 1">
+                        </div>
+                    </label>
+                    <input type="checkbox" id="zoom-img1" class="zoom-control">
+                    <div class="lightbox-overlay">
+                        <label for="zoom-img1" class="lightbox-close">&times;</label>
+                        <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 102703.png" alt="รูปที่ 1 เต็มผืน">
+                    </div>
+                    <div class="item-text">1. ก๋วยเตี๋ยวสุโขทัย</div>
+                </div>
+
+                <!-- บล็อกที่ 2 -->
+                <div class="grid-item">
+                    <label for="zoom-img2">
+                        <div class="img-container">
+                            <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 104019.png" alt="รูปที่ 2">
+                        </div>
+                    </label>
+                    <input type="checkbox" id="zoom-img2" class="zoom-control">
+                    <div class="lightbox-overlay">
+                        <label for="zoom-img2" class="lightbox-close">&times;</label>
+                        <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 104019.png" alt="รูปที่ 2 เต็มผืน">
+                    </div>
+                    <div class="item-text">2. ข้าวเปิ๊บ</div>
+                </div>
+
+                <!-- บล็อกที่ 3 -->
+                <div class="grid-item">
+                    <label for="zoom-img3">
+                        <div class="img-container">
+                            <img src="c:\Users\COM-15\Downloads\20210126c81e728d9d4c2f636f067f89cc14862c150917.jpg" alt="รูปที่ 3">
+                        </div>
+                    </label>
+                    <input type="checkbox" id="zoom-img3" class="zoom-control">
+                    <div class="lightbox-overlay">
+                        <label for="zoom-img3" class="lightbox-close">&times;</label>
+                        <img src="c:\Users\COM-15\Downloads\20210126c81e728d9d4c2f636f067f89cc14862c150917.jpg" alt="รูปที่ 3 เต็มผืน">
+                    </div>
+                    <div class="item-text">3. แกงหยวก</div>
+                </div>
+
+                <!-- บล็อกที่ 4 -->
+                <div class="grid-item">
+                    <label for="zoom-img4">
+                        <div class="img-container">
+                            <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 104542.jpg" alt="รูปที่ 4">
+                        </div>
+                    </label>
+                    <input type="checkbox" id="zoom-img4" class="zoom-control">
+                    <div class="lightbox-overlay">
+                        <label for="zoom-img4" class="lightbox-close">&times;</label>
+                        <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 104542.jpg" alt="รูปที่ 4 เต็มผืน">
+                    </div>
+                    <div class="item-text">4. แกงนอกหม้อ</div>
+                </div>
+
+                <!-- บล็อกที่ 5 -->
+                <div class="grid-item">
+                    <label for="zoom-img5">
+                        <div class="img-container">
+                            <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 104941.jpg" alt="รูปที่ 5">
+                        </div>
+                    </label>
+                    <input type="checkbox" id="zoom-img5" class="zoom-control">
+                    <div class="lightbox-overlay">
+                        <label for="zoom-img5" class="lightbox-close">&times;</label>
+                        <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 104941.jpg" alt="รูปที่ 5 เต็มผืน">
+                    </div>
+                    <div class="item-text">5. แกงพันงู</div>
+                </div>
+
+                <!-- บล็อกที่ 6 -->
+                <div class="grid-item">
+                    <label for="zoom-img6">
+                        <div class="img-container">
+                            <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 105217.jpg" alt="รูปที่ 6">
+                        </div>
+                    </label>
+                    <input type="checkbox" id="zoom-img6" class="zoom-control">
+                    <div class="lightbox-overlay">
+                        <label for="zoom-img6" class="lightbox-close">&times;</label>
+                        <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 105217.jpg" alt="รูปที่ 6 เต็มผืน">
+                    </div>
+                    <div class="item-text">6. โซเล่ไก่</div>
+                </div>
+
+                <!-- บล็อกที่ 7 -->
+                <div class="grid-item">
+                    <label for="zoom-img7">
+                        <div class="img-container">
+                            <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 105515.jpg" alt="รูปที่ 7">
+                        </div>
+                    </label>
+                    <input type="checkbox" id="zoom-img7" class="zoom-control">
+                    <div class="lightbox-overlay">
+                        <label for="zoom-img7" class="lightbox-close">&times;</label>
+                        <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 105515.jpg" alt="รูปที่ 7 เต็มผืน">
+                    </div>
+                    <div class="item-text">7. ขนมสี่ถ้วย</div>
+                </div>
+
+                <!-- บล็อกที่ 8 -->
+                <div class="grid-item">
+                    <label for="zoom-img8">
+                        <div class="img-container">
+                            <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 105718.jpg" alt="รูปที่ 8">
+                        </div>
+                    </label>
+                    <input type="checkbox" id="zoom-img8" class="zoom-control">
+                    <div class="lightbox-overlay">
+                        <label for="zoom-img8" class="lightbox-close">&times;</label>
+                        <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 105718.jpg" alt="รูปที่ 8 เต็มผืน">
+                    </div>
+                    <div class="item-text">8 ขนมข้าวตอก</div>
+                </div>
+
+                <!-- บล็อกที่ 9 -->
+                <div class="grid-item">
+                    <label for="zoom-img9">
+                        <div class="img-container">
+                            <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 105924.jpg" alt="รูปที่ 9">
+                        </div>
+                    </label>
+                    <input type="checkbox" id="zoom-img9" class="zoom-control">
+                    <div class="lightbox-overlay">
+                        <label for="zoom-img9" class="lightbox-close">&times;</label>
+                        <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 105924.jpg" alt="รูปที่ 9 เต็มผืน">
+                    </div>
+                    <div class="item-text">9 เมี่ยงคำกลีบบัว</div>
+                </div>
+
+                <!-- บล็อกที่ 10 -->
+                <div class="grid-item">
+                    <label for="zoom-img10">
+                        <div class="img-container">
+                            <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 110150.jpg" alt="รูปที่ 10">
+                        </div>
+                    </label>
+                    <input type="checkbox" id="zoom-img10" class="zoom-control">
+                    <div class="lightbox-overlay">
+                        <label for="zoom-img10" class="lightbox-close">&times;</label>
+                        <img src="d:\ที่เที่ยวสุโขทัย\Screenshot 2026-08-10 110150.jpg" alt="รูปที่ 10 เต็มผืน">
+                    </div>
+                    <div class="item-text">10 เมี่ยงมะพร้าวคั่ว</div>
+                </div>
